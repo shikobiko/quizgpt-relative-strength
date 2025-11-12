@@ -1,0 +1,1 @@
+# quizgpt-relative-strength
