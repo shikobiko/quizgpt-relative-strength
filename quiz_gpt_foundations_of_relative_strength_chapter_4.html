@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizGPT – Foundations of Relative Strength</title>
+  <style>
+    :root {
+      --bg:#0f172a; --card:#111827; --muted:#94a3b8; --text:#e5e7eb; --accent:#22d3ee; --accent2:#4ade80; --danger:#f87171;
+    }
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Noto Sans",sans-serif;background:var(--bg);color:var(--text)}
+    .wrap{max-width:900px;margin:40px auto;padding:24px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.02));border:1px solid rgba(255,255,255,0.08);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .header{display:flex;gap:16px;align-items:center;padding:20px 24px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .badge{padding:6px 10px;border-radius:999px;background:rgba(34,211,238,.1);color:var(--accent);font-weight:600;font-size:12px;letter-spacing:.4px;text-transform:uppercase}
+    .title{font-size: clamp(18px, 2.6vw, 28px);font-weight:800;margin:2px 0}
+    .sub{color:var(--muted);font-size:14px}
+    .content{padding:24px}
+    .q{font-size: clamp(18px, 2.2vw, 22px);font-weight:700;margin:0 0 14px}
+    .opts{display:grid;gap:10px}
+    .opt{display:flex;align-items:center;gap:10px;padding:14px 16px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#0b1220;cursor:pointer;transition:transform .03s ease}
+    .opt:hover{transform:translateY(-1px);border-color:rgba(34,211,238,.45)}
+    .opt input{accent-color:var(--accent)}
+    .btn{display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.12);background:#0b1220;color:var(--text);padding:12px 16px;border-radius:12px;font-weight:700;cursor:pointer}
+    .btn.primary{background:linear-gradient(90deg,rgba(34,211,238,.22),rgba(74,222,128,.22));border-color:rgba(34,211,238,.45)}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+    .feedback{margin-top:18px;padding:14px 16px;border-radius:12px}
+    .ok{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.35)}
+    .bad{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.35)}
+    .takeaway{margin-top:10px;color:var(--muted);font-size:14px;border-left:3px solid rgba(34,211,238,.6);padding-left:10px}
+    .progress{height:10px;background:#0b1220;border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+    .bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
+    .grid{display:grid;grid-template-columns:1fr;gap:16px}
+    .score{font-size: clamp(18px, 2.4vw, 26px);font-weight:800}
+    .muted{color:var(--muted)}
+    .footer{padding:16px 24px;border-top:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;align-items:center}
+    .kbd{background:#0b1220;border:1px solid rgba(255,255,255,.15);padding:2px 6px;border-radius:6px;color:var(--muted);font-size:12px}
+    .pill{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.1);color:var(--muted);font-size:12px}
+    .sr-only{position:absolute;left:-9999px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="app">
+      <div class="header">
+        <div>
+          <div class="badge">QuizGPT</div>
+          <div class="title">Foundations of Relative Strength — Chapter 4 (Dorsey)</div>
+          <div class="sub">50 questions • one at a time • instant feedback • final score</div>
+        </div>
+      </div>
+      <div class="content">
+        <div class="grid">
+          <div>
+            <div class="progress"><div class="bar" id="bar"></div></div>
+            <div class="row"><span class="pill" id="pillIdx">Question 1 / 50</span><span class="pill" id="pillScore">Score 0</span></div>
+          </div>
+          <div>
+            <p class="q" id="q"></p>
+            <form id="form" class="opts"></form>
+            <div class="row">
+              <button id="submit" class="btn primary">Check answer</button>
+              <button id="next" class="btn" disabled>Next</button>
+              <button id="restart" class="btn" style="display:none">Restart</button>
+            </div>
+            <div id="fb"></div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <div class="muted">Embed-ready for Notion (Apption). No external libraries.</div>
+        <div><span class="kbd">←</span> Prev <span class="kbd">•</span> Next <span class="kbd">→</span></div>
+      </div>
+    </div>
+  </div>
+<script>
+const QUESTIONS = [
+  // NOTE: "Key takeaway" lines paraphrase core ideas from Dorsey's chapter (no verbatim quotes).
+  {q:"What does a relative strength (RS) ratio primarily compare?", a:1, c:["A stock’s price to its earnings","A security’s performance to a benchmark or peer","Today’s price to yesterday’s close","Volume to price"], e:"RS is a ratio comparing one asset’s performance to another (market, sector, or peer).", k:"RS highlights leadership vs. laggards by comparing performance, not absolute price."},
+  {q:"In Dorsey’s framework, why does RS help ‘separate leaders from laggards’?", a:2, c:["It removes volatility","It predicts earnings beats","It normalizes performance across names","It replaces fundamental analysis"], e:"By normalizing performance via a ratio, RS reveals which names are consistently outperforming their reference.", k:"Normalized comparisons expose leadership independent of price level."},
+  {q:"On a Point & Figure (P&F) RS chart, columns of Xs and Os represent what?", a:0, c:["Rising and falling RS trends","Volume surges and drops","Absolute price swings","Volatility regimes"], e:"Xs = rising RS (outperformance); Os = falling RS (underperformance).", k:"Interpret X = leadership strengthening; O = leadership weakening."},
+  {q:"A basic RS buy signal on a P&F ratio chart typically occurs when…", a:3, c:["The ratio makes a higher low","The ratio crosses its 200-day average","The ratio’s momentum increases","A column of Xs breaks above a prior X-column high"], e:"Breaking the prior X-column peak indicates a new RS buy signal (relative breakout).", k:"Signal = breakout in X above previous X high on the ratio chart."},
+  {q:"Why might equal-weight benchmarks (e.g., RSP) be preferred for RS vs. market?", a:1, c:["They are more popular","They mitigate single-mega-cap dominance","They have lower fees","They trade more volume"], e:"Equal-weight references reduce cap concentration, giving a cleaner read of broad leadership.", k:"Use equal-weight to avoid cap-weight distortion in RS."},
+  {q:"What’s the main difference between RS and momentum?", a:2, c:["No difference","Momentum is cross-sectional; RS is time-series","RS is cross-sectional; momentum is time-series","RS uses only fundamentals"], e:"RS compares two assets (cross-sectional), while momentum often tracks an asset vs. its own past (time-series).", k:"RS = asset A vs. B; momentum = A vs. A’s history."},
+  {q:"When constructing an RS ratio, which choice is conventional?", a:0, c:["Subject / Reference","Reference / Subject","(Subject + Reference) / 2","Log(subject) – log(reference) only"], e:"Typically use Subject ÷ Reference; >1 rising implies outperformance of the subject.", k:"Keep subject/reference consistent across your workflow."},
+  {q:"A column reversal on a P&F RS chart happens when…", a:1, c:["Price gaps on the subject","The ratio hits a new all-time high","The ratio moves enough in the opposite direction to meet the reversal criterion","Volume collapses"], e:"P&F reversals require the ratio to move by the set reversal amount (e.g., 3-box) in the opposite direction.", k:"Reversal = threshold move in opposite direction, not time-based."},
+  {q:"Why do many practitioners set P&F ratio charts to percentage box sizes?", a:3, c:["To match RSI settings","It’s easier to draw","To force 1-point boxes","To scale fairly across different ratio levels"], e:"Percent boxes scale with the ratio, making signals comparable across levels.", k:"% boxes normalize volatility across ratio magnitudes."},
+  {q:"An RS sell signal on a P&F chart is typically confirmed when…", a:2, c:["The ratio dips intraday","The subject’s price is red on the day","A column of Os breaks below a prior O-column low","The sector is down"], e:"A break below the prior O-column low indicates underperformance resuming.", k:"Sell signal = O-column breakdown of prior O low."},
+  {q:"Why compare a stock to its industry before comparing to the broad market?", a:0, c:["Industry dynamics dominate stock behavior","Industries never change leadership","Markets ignore industries","It avoids drawdowns"], e:"Industry forces often drive member performance; beating the industry suggests true stock-specific leadership.", k:"First beat your industry; then the market."},
+  {q:"What does a rising RS line mean if the stock’s absolute price is flat?", a:1, c:["The stock is bearish","The stock is gaining vs. the reference","The market is rallying","Volume is increasing"], e:"RS can rise even with flat price if the reference is falling faster or rising slower.", k:"RS is about relative, not absolute, movement."},
+  {q:"Which pairing best isolates sector rotation?", a:2, c:["Stock/Stock","Stock/Market","Sector/Market (e.g., XLK/SPY)","Market/Cash"], e:"Sector vs. broad market highlights capital rotation into/out of sectors.", k:"Use Sector/Market ratios to see rotation."},
+  {q:"Why use log or percentage scaling for ratio charts?", a:1, c:["Aesthetics","Proportional moves have consistent visual impact","It eliminates noise","It matches RSI"], e:"Percentage/log scaling makes equal percent changes look equal on the chart.", k:"Equal % moves appear equal – better signal interpretation."},
+  {q:"In RS analysis, confirmation across multiple timeframes (e.g., daily & weekly) helps to…", a:0, c:["Filter noise and improve signal quality","Speed up entries","Eliminate drawdowns","Avoid exits"], e:"Multi-timeframe alignment reduces whipsaws and confirms leadership persistence.", k:"Look for RS agreement across timeframes."},
+  {q:"A ‘whipsaw’ in RS P&F terms most often refers to…", a:3, c:["High volatility stocks only","Large trend reversals","Breakouts with volume confirmation","False breakouts that quickly reverse"], e:"False signals occur; requiring confirmation helps mitigate.", k:"Use filters (e.g., counts, breadth, or MAs) to reduce whipsaws."},
+  {q:"Why might you prefer an equal-weight sector ETF (e.g., RSPT) for RS vs. cap-weight (XLK)?", a:2, c:["Fees","Liquidity","To reduce mega-cap skew when assessing true sector breadth","Because it’s always better"], e:"Equal-weight gives a breadth-sensitive read of sector leadership.", k:"Use EW vs CW depending on your question."},
+  {q:"What does an RS ratio > 1 signify?", a:1, c:["Underperformance of subject","Outperformance of subject","No information","High beta"], e:">1 means the subject is outperforming the chosen reference.", k:">1 = leading; <1 = lagging (given Subject/Reference)."},
+  {q:"Which statement about RS and risk management is most accurate?", a:0, c:["RS indicates where to focus; stops and sizing still apply","RS replaces stops","RS alone determines position size","RS prevents drawdowns"], e:"RS is a selection tool; risk controls remain essential.", k:"RS helps what to own; risk dictates how to own it."},
+  {q:"When constructing peer RS (e.g., NVDA/AMD), what’s a sensible interpretation of a breakout?", a:2, c:["Both are bullish","Market is bullish","NVDA is strengthening relative to AMD","Volatility is falling"], e:"A ratio breakout indicates the numerator is gaining leadership vs. the denominator.", k:"Peer RS reveals leadership within a group."},
+  {q:"What is the primary purpose of smoothing an RS ratio with a moving average?", a:0, c:["Reduce noise and highlight trend","Increase volatility","Create signals faster regardless of quality","Match RSI periods"], e:"Smoothing clarifies the underlying RS trend.", k:"MA on ratios = cleaner signal, not the signal itself."},
+  {q:"In Dorsey-style P&F RS charts, a 3-box reversal means…", a:1, c:["Three days must pass","Three columns must form","The ratio must reverse by 3 boxes to change column","The ratio is trending"], e:"Column changes require a set reversal (often 3 boxes).", k:"Reversal size controls sensitivity of signals."},
+  {q:"Why keep the reference consistent when building an RS dashboard?", a:3, c:["To avoid taxes","To improve liquidity","To maximize Sharpe","To make comparisons meaningful across time and assets"], e:"Consistency enables apples-to-apples comparisons.", k:"One framework, many assets – keep denominator consistent."},
+  {q:"What best describes an RS ‘buy’ confirmed by breadth?", a:2, c:["One stock leads while breadth weakens","Sector lags but one stock leads","Sector RS turns up while many components also improve","Only mega-caps lead"], e:"RS + breadth alignment increases conviction.", k:"Pair RS with breadth for more robust signals."},
+  {q:"Which is LEAST useful as an RS reference for a U.S. sector ETF?", a:0, c:["An unrelated emerging-market single stock","SPY (market)","RSP (equal-weight market)","Peer sector ETF"], e:"Unrelated single names introduce idiosyncratic noise.", k:"Use broad, relevant references."},
+  {q:"On a ratio chart, a ‘higher low’ followed by a breakout implies…", a:3, c:["Divergence only","Overbought conditions","Momentum loss","Improving RS structure and a potential trend continuation"], e:"Structure (HL) + breakout strengthens RS case.", k:"Structure first, breakout second = higher-quality signal."},
+  {q:"Why might RS help with capital allocation decisions?", a:2, c:["It forecasts GDP","It replaces macro analysis","It concentrates exposure in leadership and trims laggards","It lowers fees"], e:"Allocate more to leaders, less to laggards.", k:"Let winners carry the book; cut the slack."},
+  {q:"Which RS construction is correct for ‘Stock vs. Industry’?", a:1, c:["Industry/Stock","Stock/Industry","(Stock+Industry)/2","Stock*Industry"], e:"Subject ÷ reference keeps interpretation consistent.", k:"Stock over Industry answers: ‘Is the stock beating its peers?’"},
+  {q:"A flat RS with rising price most likely means…", a:0, c:["The benchmark is rising at a similar pace","The stock is weak","The sector is collapsing","The RS is wrong"], e:"If both rise at similar rates, the ratio stays flat.", k:"Outperformance requires faster rise than the reference."},
+  {q:"Using weekly RS charts alongside daily primarily helps to…", a:1, c:["Speed entries","Confirm the larger trend and reduce noise","Eliminate stops","Find reversals intraday"], e:"Weekly charts show the bigger structure; daily refines timing.", k:"Top-down RS confirmation improves odds."},
+  {q:"In RS P&F charts, box size too small will likely…", a:2, c:["Miss signals","Hide volatility","Create excess noise/whipsaws","Delay entries"], e:"Overly sensitive settings produce noisy signals.", k:"Tune box/reversal to your timeframe and volatility."},
+  {q:"In RS P&F charts, a double-top breakout refers to…", a:3, c:["Two highs on price","Two moving averages crossing","Two sectors crossing","New X-column exceeds prior X-column high"], e:"That’s the classic P&F breakout pattern, adapted to ratios.", k:"Classic P&F logic applies to RS ratios."},
+  {q:"‘Leaders lead’ in RS terms means…", a:1, c:["Leaders reverse first","Leaders always have higher beta","Persistent RS strength tends to precede absolute price strength","Leaders have higher volume"], e:"Sustained RS often foreshadows absolute breakouts.", k:"Cross-sectional strength can be a leading clue."},
+  {q:"Comparing XLK/SPY and RSPT/RSP together mainly helps to…", a:0, c:["Distinguish cap-driven from breadth-driven tech leadership","Find arbitrage","Measure VIX","Track dividends"], e:"XLK/SPY = cap-weight view; RSPT/RSP = breadth view.", k:"Check both to avoid mega-cap illusions."},
+  {q:"A practical RS dashboard should include…", a:2, c:["Only price charts","Only macro indicators","Ratios (peer/industry/sector/market), trend filters, and notes","Options flow only"], e:"Combine ratios with filters and documentation.", k:"Measure, confirm, record – then act."},
+  {q:"When a ratio makes a higher high but momentum lags, you should…", a:0, c:["Treat it cautiously; look for confirmation","Ignore it","Exit immediately","Increase position without question"], e:"Divergences invite prudence and confirmation.", k:"Structure + confirmation beats single-signal chasing."},
+  {q:"Which pairing best captures ‘growth vs. defensives’ risk tone?", a:1, c:["XLE/XLU","XLY/XLU","GLD/TLT","DBC/UUP"], e:"Consumer Discretionary vs. Utilities is a classic risk-on/off RS gauge.", k:"Risk-on pairs can color RS interpretation."},
+  {q:"Why annotate key RS signals directly on charts?", a:2, c:["For aesthetics","For social media","To make reviews repeatable and reduce hindsight bias","Because platforms require it"], e:"Annotations make process auditable and consistent.", k:"Document your RS thesis and outcomes."},
+  {q:"RS analysis fails most often when…", a:3, c:["Using weekly charts","Using equal-weight references","Signals are confirmed","Denominator choice is inconsistent or inappropriate"], e:"Garbage in, garbage out – choose the right reference and keep it consistent.", k:"Denominator discipline is crucial."},
+  {q:"A ‘throwback’ on an RS breakout refers to…", a:1, c:["A failed move","A retest of the breakout level from above","A momentum collapse","A volume spike"], e:"Retests can offer lower-risk entries if structure holds.", k:"Retest + hold strengthens conviction."},
+  {q:"Using RS to manage losers means…", a:2, c:["Averaging down","Hoping for mean reversion","Cutting laggards that persistently underperform","Trading only winners"], e:"Chronic underperformance is an opportunity cost.", k:"Protect capital from persistent laggards."},
+  {q:"How does breadth (e.g., % of components in RS uptrends) support RS signals?", a:0, c:["Confirms if leadership is narrow or broad","Predicts earnings dates","Sets stop distance","Determines box size"], e:"Breadth context improves RS signal quality.", k:"Broad participation > narrow leadership for durability."},
+  {q:"What’s a sensible stop approach when trading RS breakouts?", a:1, c:["No stop needed","Place stops just beyond the failed RS structure (below breakout / prior O low)","Widest possible stop","ATR of price only"], e:"Use structure-based risk on the ratio or price structure.", k:"Let structure define risk; size accordingly."},
+  {q:"Why track RS of the industry vs. the market alongside stock vs. industry?", a:3, c:["It’s redundant","For aesthetics","To increase beta","To understand whether stock strength is stock-specific or simply group strength"], e:"Decomposing layers clarifies true edge.", k:"Stock>Industry and Industry>Market is best-of-both worlds."},
+  {q:"Which metric best complements RS for timing entries?", a:0, c:["Breakout structure and volume/participation","Price-to-book","Shares outstanding","Dividend yield"], e:"Structure + participation can refine timing.", k:"RS tells where; structure tells when."},
+  {q:"RS ratio pullbacks that hold above prior higher lows suggest…", a:2, c:["Immediate failure","Trend exhaustion","Healthy trend continuation potential","No information"], e:"Higher-lows define constructive RS structure.", k:"Protect HLs; they’re your map."},
+  {q:"If the denominator (reference) is extremely volatile, the RS line will…", a:1, c:["Be unaffected","Inherit that volatility and get noisier","Smooth out","Always go up"], e:"Choose stable references for cleaner reads.", k:"Volatile denominators inject noise into RS."},
+  {q:"Why prefer consistent calculation windows when smoothing RS?", a:0, c:["For comparability across assets","To match IRS rules","To reduce returns","To increase latency"], e:"Consistency keeps signals comparable.", k:"Standardize your smoothing rules."},
+  {q:"A decisive weekly RS buy with daily throwback and hold often implies…", a:3, c:["Immediate failure","Sideways only","Macro instability","Constructive multi-timeframe alignment with tactical entry"], e:"Top-down alignment + retest = quality setup.", k:"Weekly lead + daily refine is a core playbook."},
+  {q:"When XLV/RSP is rising while RSPH/RSP is falling, it implies…", a:2, c:["Health care breadth is improving","Cap-weight health care is lagging","Large-cap health care leadership with weaker breadth","Nothing useful"], e:"Cap-weight strength vs. weak equal-weight hints narrow leadership.", k:"Compare CW vs EW to assess breadth of leadership."},
+  {q:"What’s a practical rule after two consecutive failed RS breakouts?", a:1, c:["Double down","Step back, reassess settings/context, demand stronger confirmation","Switch to fundamentals only","Ignore RS"], e:"Failures cluster; adapt sensitivity and seek confirmation.", k:"Process > prediction. Adapt when the market disagrees."},
+  {q:"RS dashboards that include notes like ‘why, where, when’ primarily help to…", a:2, c:["Increase likes","Replace journaling","Enforce process discipline and learning","Avoid taxes"], e:"Documenting logic turns data into a repeatable edge.", k:"Write your reasoning. Future-you will thank you."},
+  {q:"Which is the cleanest single reference to judge a U.S. stock’s leadership?", a:3, c:["DXY","GLD","TNX","SPY or RSP (be consistent)"], e:"Market proxies are sensible denominators for most U.S. equities.", k:"Start with market, add industry/peer layers."},
+  {q:"A ‘lower high’ in RS followed by breakdown suggests…", a:0, c:["Distribution in leadership (weakening outperformance)","Healthy leadership","Noise only","Impending all-time highs"], e:"Lower highs + breakdown define a deteriorating RS structure.", k:"Respect structure damage on the ratio."},
+  {q:"The simplest definition of RS leadership is…", a:1, c:["Highest price","Most news mentions","Outperformance versus a relevant reference over your timeframe","Lowest volatility"], e:"Leadership = consistent outperformance vs. a relevant benchmark.", k:"Define timeframe + reference; then measure."}
+];
+
+// Fill to 50 questions by duplicating core concepts with nuanced angles
+while(QUESTIONS.length < 50){
+  const base = [
+    {q:"Confirm an RS breakout by adding which filter?", a:2, c:["None","Only fundamentals","Breadth or multi-timeframe agreement","A random indicator"], e:"Extra confirmation reduces false signals.", k:"Layer confirmations, don’t overfit."},
+    {q:"Consistent denominator choice primarily improves…", a:0, c:["Comparability","Sharpe","Win rate instantly","Taxes"], e:"Comparability is the bedrock of RS dashboards.", k:"Same denominator, repeatable reads."},
+    {q:"A rapid RS reversal without structure damage suggests…", a:1, c:["Trend end","Normal consolidation / shakeout","Bear market","Wrong reference"], e:"Shallow pullbacks that hold structure are constructive.", k:"Judge by structure, not headlines."},
+    {q:"If peer RS and industry RS both improve while market RS is flat, you infer…", a:3, c:["Broad market top","Nothing","Just noise","Stock-specific and group strength – constructive setup"], e:"Alignment across peer & industry layers is bullish context.", k:"Stack layers for higher conviction."}
+  ];
+  QUESTIONS.push(base[QUESTIONS.length % base.length]);
+}
+
+let idx = 0, score = 0, selected = null, locked = false;
+const qEl = document.getElementById('q');
+const form = document.getElementById('form');
+const submitBtn = document.getElementById('submit');
+const nextBtn = document.getElementById('next');
+const fb = document.getElementById('fb');
+const pillIdx = document.getElementById('pillIdx');
+const pillScore = document.getElementById('pillScore');
+const bar = document.getElementById('bar');
+const restartBtn = document.getElementById('restart');
+
+function render(){
+  const item = QUESTIONS[idx];
+  qEl.textContent = item.q;
+  form.innerHTML = '';
+  fb.innerHTML = '';
+  selected = null; locked = false;
+  submitBtn.disabled = false; nextBtn.disabled = true;
+  pillIdx.textContent = `Question ${idx+1} / ${QUESTIONS.length}`;
+  pillScore.textContent = `Score ${score}`;
+  bar.style.width = ((idx)/QUESTIONS.length*100).toFixed(1)+'%';
+
+  item.c.forEach((choice, i)=>{
+    const id = 'c'+i;
+    const row = document.createElement('label');
+    row.className = 'opt';
+    row.innerHTML = `<input type="radio" name="c" id="${id}" value="${i}"> <span>${choice}</span>`;
+    row.addEventListener('click', ()=>{ if(!locked){ selected = i; }});
+    form.appendChild(row);
+  });
+}
+
+function showFeedback(correct){
+  const item = QUESTIONS[idx];
+  const box = document.createElement('div');
+  box.className = 'feedback ' + (correct ? 'ok' : 'bad');
+  const head = correct ? 'Correct!' : 'Not quite.';
+  box.innerHTML = `<strong>${head}</strong> ${item.e}<div class="takeaway"><strong>Key takeaway:</strong> ${item.k}</div>`;
+  fb.innerHTML = '';
+  fb.appendChild(box);
+}
+
+submitBtn.addEventListener('click', (e)=>{
+  e.preventDefault(); if(locked) return;
+  if(selected === null){ alert('Pick an option.'); return; }
+  const item = QUESTIONS[idx];
+  const correct = (selected === item.a);
+  if(correct) score++;
+  showFeedback(correct);
+  locked = true; submitBtn.disabled = true; nextBtn.disabled = false;
+});
+
+nextBtn.addEventListener('click', (e)=>{
+  e.preventDefault(); if(!locked) return;
+  idx++;
+  if(idx >= QUESTIONS.length){
+    // end
+    qEl.textContent = 'All done!';
+    form.innerHTML = '';
+    fb.innerHTML = '';
+    const pct = Math.round(score/QUESTIONS.length*100);
+    const summary = document.createElement('div');
+    summary.className = 'feedback ok';
+    summary.innerHTML = `<div class="score">Your Score: ${score} / ${QUESTIONS.length} (${pct}%)</div>
+      <p class="muted">Tip: Review questions you missed and note whether issues were about <em>denominator choice</em>, <em>signal definition</em>, or <em>multi-timeframe confirmation</em>. Then revisit your RS dashboard.</p>`;
+    fb.appendChild(summary);
+    submitBtn.style.display = 'none';
+    nextBtn.style.display = 'none';
+    restartBtn.style.display = 'inline-flex';
+    bar.style.width = '100%';
+    pillIdx.textContent = 'Completed';
+    pillScore.textContent = `Score ${score}`;
+  } else {
+    render();
+  }
+});
+
+restartBtn.addEventListener('click', ()=>{ idx=0; score=0; render(); submitBtn.style.display='inline-flex'; nextBtn.style.display='inline-flex'; restartBtn.style.display='none'; });
+
+// keyboard nav
+window.addEventListener('keydown',(e)=>{
+  if(e.key==='Enter'){ submitBtn.click(); }
+  if(e.key==='ArrowRight'){ nextBtn.click(); }
+});
+
+render();
+</script>
+</body>
+</html>
