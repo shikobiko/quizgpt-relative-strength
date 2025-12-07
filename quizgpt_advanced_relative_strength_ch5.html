@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuizGPT – Advanced Relative Strength Concepts (Chapter 5)</title>
+  <style>
+    :root {
+      --bg:#0f172a; --card:#111827; --muted:#94a3b8; --text:#e5e7eb;
+      --accent:#22d3ee; --accent2:#4ade80; --danger:#f87171;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    .wrap{max-width:900px;margin:40px auto;padding:24px}
+    .card{
+      background:linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.08);
+      border-radius:18px;
+      box-shadow:0 10px 30px rgba(0,0,0,.25);
+    }
+    .header{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      padding:20px 24px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .badge{
+      padding:6px 10px;
+      border-radius:999px;
+      background:rgba(34,211,238,.1);
+      color:var(--accent);
+      font-weight:600;
+      font-size:12px;
+      letter-spacing:.4px;
+      text-transform:uppercase;
+    }
+    .title{
+      font-size:clamp(18px,2.6vw,28px);
+      font-weight:800;
+      margin:2px 0;
+    }
+    .sub{color:var(--muted);font-size:14px}
+    .content{padding:24px}
+    .q{
+      font-size:clamp(18px,2.2vw,22px);
+      font-weight:700;
+      margin:0 0 14px;
+    }
+    .opts{display:grid;gap:10px}
+    .opt{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:14px 16px;
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:12px;
+      background:#0b1220;
+      cursor:pointer;
+      transition:transform .03s ease;
+    }
+    .opt:hover{transform:translateY(-1px);border-color:rgba(34,211,238,.45)}
+    .opt input{accent-color:var(--accent)}
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      border:1px solid rgba(255,255,255,.12);
+      background:#0b1220;
+      color:var(--text);
+      padding:12px 16px;
+      border-radius:12px;
+      font-weight:700;
+      cursor:pointer;
+    }
+    .btn.primary{
+      background:linear-gradient(90deg,rgba(34,211,238,.22),rgba(74,222,128,.22));
+      border-color:rgba(34,211,238,.45);
+    }
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+    .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+    .feedback{margin-top:18px;padding:14px 16px;border-radius:12px}
+    .ok{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.35)}
+    .bad{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.35)}
+    .takeaway{
+      margin-top:10px;
+      color:var(--muted);
+      font-size:14px;
+      border-left:3px solid rgba(34,211,238,.6);
+      padding-left:10px;
+    }
+    .progress{
+      height:10px;
+      background:#0b1220;
+      border-radius:999px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .bar{
+      height:100%;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+      width:0%;
+    }
+    .grid{display:grid;grid-template-columns:1fr;gap:16px}
+    .score{font-size:clamp(18px,2.4vw,26px);font-weight:800}
+    .muted{color:var(--muted)}
+    .footer{
+      padding:16px 24px;
+      border-top:1px solid rgba(255,255,255,.08);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .kbd{
+      background:#0b1220;
+      border:1px solid rgba(255,255,255,.15);
+      padding:2px 6px;
+      border-radius:6px;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .pill{
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.1);
+      color:var(--muted);
+      font-size:12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="app">
+      <div class="header">
+        <div>
+          <div class="badge">QuizGPT</div>
+          <div class="title">Advanced Relative Strength Concepts — Chapter 5 (Dorsey)</div>
+          <div class="sub">50 questions • one at a time • instant feedback • final score</div>
+        </div>
+      </div>
+      <div class="content">
+        <div class="grid">
+          <div>
+            <div class="progress"><div class="bar" id="bar"></div></div>
+            <div class="row">
+              <span class="pill" id="pillIdx">Question 1 / 50</span>
+              <span class="pill" id="pillScore">Score 0</span>
+            </div>
+          </div>
+          <div>
+            <p class="q" id="q"></p>
+            <form id="form" class="opts"></form>
+            <div class="row">
+              <button id="submit" class="btn primary">Check answer</button>
+              <button id="next" class="btn" disabled>Next</button>
+              <button id="restart" class="btn" style="display:none">Restart</button>
+            </div>
+            <div id="fb"></div>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        <div class="muted">Embed-ready for Notion (Apption / GitHub Pages). No external libraries.</div>
+        <div><span class="kbd">←</span> Prev <span class="kbd">•</span> Next <span class="kbd">→</span></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const QUESTIONS = [
+  // 1
+  {
+    q: "Sector relative strength (RS) in Dorsey’s framework compares:",
+    a: 2,
+    c: [
+      "A sector’s P/E to the market’s P/E",
+      "A sector’s price to cash",
+      "An equal-weighted sector index to the S&P 500 Equal-Weighted Index (SPXEWI)",
+      "A cap-weighted sector index to the 10-year yield"
+    ],
+    e: "Sector RS is built by dividing an equal-weighted sector index by the SPXEWI and plotting the result on a P&F chart.",
+    k: "Use equal-weighted sector vs equal-weighted market to avoid mega-cap distortion."
+  },
+  // 2
+  {
+    q: "Why are equal-weighted sector indexes preferred for RS instead of cap-weighted?",
+    a: 1,
+    c: [
+      "They always outperform",
+      "They reflect the behavior of the average stock in the group, not just the mega-caps",
+      "They have lower expense ratios",
+      "They trade more volume"
+    ],
+    e: "Equal-weighting reduces single-name dominance and better represents the ‘typical’ constituent’s performance.",
+    k: "For RS, you care about group leadership, not a single giant dragging the sector."
+  },
+  // 3
+  {
+    q: "On a sector RS P&F chart, a column of Xs means:",
+    a: 0,
+    c: [
+      "The sector is outperforming the market",
+      "The sector is underperforming the market",
+      "The sector is in a trading range",
+      "Volume is above average"
+    ],
+    e: "Xs indicate the RS ratio is rising – the sector is gaining leadership versus the benchmark.",
+    k: "Sector in Xs = higher probability of outperformance."
+  },
+  // 4
+  {
+    q: "A basic sector RS buy signal is registered when:",
+    a: 3,
+    c: [
+      "The sector’s price makes a new 52-week high",
+      "The sector’s P/E expands",
+      "The sector RS reverses from Os into Xs",
+      "A column of Xs breaks above a prior X-column high on the RS chart"
+    ],
+    e: "As in standard P&F, a double-top breakout in Xs on the RS chart signals renewed sector leadership.",
+    k: "RS buy = X-column exceeds previous X-column high."
+  },
+  // 5
+  {
+    q: "Sector RS is especially useful because sectors:",
+    a: 2,
+    c: [
+      "Never change leadership",
+      "Are less volatile than individual stocks",
+      "Move in and out of favor like ‘produce in season’",
+      "Always move opposite to the market"
+    ],
+    e: "Dorsey compares sector leadership to produce: sectors come into and go out of season, and RS shows you what is ‘in season’.",
+    k: "Treat sectors as rotating themes; RS tells you where the current sweet spots are."
+  },
+  // 6
+  {
+    q: "The daily sector RS reading is typically calculated as:",
+    a: 1,
+    c: [
+      "SPXEWI ÷ Sector Index × 100",
+      "Sector Index ÷ SPXEWI × 100",
+      "Sector Index ÷ SPX × 1000",
+      "Sector Index – SPXEWI"
+    ],
+    e: "The equal-weighted sector index is divided by SPXEWI and scaled (×100) to generate the RS value that feeds the P&F chart.",
+    k: "Always keep the fraction as Sector ÷ Market when following Dorsey’s sector RS."
+  },
+  // 7
+  {
+    q: "When a sector RS chart reverses from Xs into Os, it indicates:",
+    a: 2,
+    c: [
+      "Absolute price is falling",
+      "Volume has peaked",
+      "The sector’s leadership is weakening vs. the market",
+      "The sector is overbought"
+    ],
+    e: "Os on the RS chart show the sector is underperforming its benchmark, even if price might still be rising.",
+    k: "Watch for RS reversals into Os as early warnings of sector fatigue."
+  },
+  // 8
+  {
+    q: "How did sector RS help after the 2008–2009 dislocation, according to Dorsey?",
+    a: 1,
+    c: [
+      "It focused investors on Utilities only",
+      "It highlighted new leadership in areas like Consumer Cyclicals and Retail",
+      "It suggested avoiding equities indefinitely",
+      "It showed all sectors behaved identically"
+    ],
+    e: "Sector RS charts flipped into Xs for Consumer Cyclicals and Retail in early 2009, well before the narrative turned positive.",
+    k: "New RS buy signals after a crash often mark the next leadership themes."
+  },
+  // 9
+  {
+    q: "‘Drilling down’ in RS means:",
+    a: 0,
+    c: [
+      "Moving from sectors to subsectors and industry groups",
+      "Switching from RS to fundamentals",
+      "Only trading micro-caps",
+      "Ignoring ETFs"
+    ],
+    e: "You can take RS from broad sectors into finer buckets like Restaurants, Home Construction, etc.",
+    k: "Use a top-down ladder: market → sector → subsector → stock."
+  },
+  // 10
+  {
+    q: "A subsector RS chart in Xs (e.g., Restaurants vs SPXEWI) suggests:",
+    a: 3,
+    c: [
+      "The subsector is illiquid",
+      "The broad sector is weak",
+      "All restaurant stocks are overvalued",
+      "That niche is outperforming the market and worth attention"
+    ],
+    e: "Subsectors in Xs flag specific pockets of strength inside the broader sector universe.",
+    k: "RS lets you zoom into the strongest corners of the market."
+  },
+  // 11
+  {
+    q: "Applying RS to sector ETFs typically involves:",
+    a: 1,
+    c: [
+      "Comparing ETF volume to SPY volume",
+      "Creating a ratio of Sector ETF price to a broad benchmark and charting it on P&F",
+      "Comparing ETF dividends to T-Bills",
+      "Only using moving averages"
+    ],
+    e: "Just like sectors, sector ETFs are turned into ratios vs. a market benchmark and analyzed with P&F RS charts.",
+    k: "Anything with a price can sit in the numerator of an RS ratio."
+  },
+  // 12
+  {
+    q: "One advantage of using ETFs in RS-driven sector strategies is:",
+    a: 2,
+    c: [
+      "They remove all risk",
+      "They eliminate drawdowns",
+      "They allow clean, diversified implementation of sector or country themes",
+      "They guarantee outperformance vs. the benchmark"
+    ],
+    e: "ETFs map nicely onto sectors, countries, or asset classes, making RS-based rotation practical.",
+    k: "ETF wrappers turn RS signals into tradable, diversified exposure."
+  },
+  // 13
+  {
+    q: "In a sector ETF RS chart, a double-top breakout in Xs typically signals:",
+    a: 0,
+    c: [
+      "That the ETF’s relative performance is breaking into a stronger leadership phase",
+      "That volatility is contracting",
+      "That dividends will increase",
+      "That fundamentals have improved"
+    ],
+    e: "Breakouts in RS indicate that buyers are increasingly favoring that ETF over the benchmark.",
+    k: "RS breakouts focus you on where investor demand is concentrating."
+  },
+  // 14
+  {
+    q: "Relative strength applied to asset classes (DALI) mainly helps answer:",
+    a: 3,
+    c: [
+      "Which stock to day trade today",
+      "Which options strategy to use",
+      "How to minimize taxes",
+      "Whether to allocate to U.S. stocks, international stocks, bonds, commodities, or cash"
+    ],
+    e: "Dynamic Asset Level Investing compares broad asset classes on RS to determine the preferred bucket.",
+    k: "Before stock picking, choose the right asset class battlefield."
+  },
+  // 15
+  {
+    q: "When cash ranks at the top of an RS asset-class list, it usually means:",
+    a: 1,
+    c: [
+      "You should increase leverage",
+      "Risk assets are weak enough that ‘sometimes nothing is a real cool hand’",
+      "Equities are about to explode upward",
+      "You should buy only commodities"
+    ],
+    e: "Strong RS in cash means other asset classes are underperforming; staying defensive can be prudent.",
+    k: "RS can tell you when offense is dumb and defense is smart."
+  },
+  // 16
+  {
+    q: "Using RS to compare U.S. vs international markets lets you:",
+    a: 2,
+    c: [
+      "Avoid currency risk entirely",
+      "Always favor emerging markets",
+      "Quantify where equity leadership resides geographically",
+      "Ignore sector risk"
+    ],
+    e: "Ratios like International ETF ÷ U.S. ETF reveal whether overseas or domestic markets are leading.",
+    k: "‘Got Global?’ – let RS pick the stronger side of the ocean."
+  },
+  // 17
+  {
+    q: "‘Got Global? Measuring Overseas versus United States’ refers to:",
+    a: 0,
+    c: [
+      "Comparing foreign equity RS to U.S. equity RS",
+      "Comparing bond yields only",
+      "A fundamental macro model",
+      "A volatility indicator"
+    ],
+    e: "Dorsey stresses using RS ratios to see when non-U.S. markets deserve a larger allocation.",
+    k: "View the world as a set of competing RS candidates, not a static home bias."
+  },
+  // 18
+  {
+    q: "Mutual funds can be evaluated with the same RS tools by:",
+    a: 1,
+    c: [
+      "Only looking at their prospectus",
+      "Charting fund price relative to a benchmark on a P&F RS chart",
+      "Ignoring their trend",
+      "Using expense ratio alone"
+    ],
+    e: "Funds are just price series; RS vs. a suitable benchmark shows whether managers are actually adding value.",
+    k: "Fund marketing talks; RS shows you the truth."
+  },
+  // 19
+  {
+    q: "The ‘Fund Score’ concept in Chapter 5 essentially combines:",
+    a: 2,
+    c: [
+      "Only Sharpe ratio and volatility",
+      "Only fundamental factors",
+      "Trend, RS, and technical attributes into a concise ranking",
+      "Dividend yield and duration"
+    ],
+    e: "The score wraps absolute and relative technicals into a simple number to rank funds.",
+    k: "Condense multiple RS+trend signals into a single actionable score."
+  },
+  // 20
+  {
+    q: "Stock-versus-stock RS (like PEP vs KO) is especially useful for:",
+    a: 3,
+    c: [
+      "Setting stop-loss levels",
+      "Measuring volatility",
+      "Determining factor exposures",
+      "Choosing the stronger stock within a pair or building pairs trades"
+    ],
+    e: "PEP/KO RS showed Pepsi’s leadership over Coca-Cola for years, guiding long/short or preference decisions.",
+    k: "Within any duel, own the RS winner, avoid or short the loser."
+  },
+  // 21
+  {
+    q: "If the PEP/KO RS chart is in Xs and on a buy signal, it tells you that:",
+    a: 0,
+    c: [
+      "Pepsi has been outperforming Coca-Cola",
+      "Coca-Cola has been outperforming Pepsi",
+      "Both perform the same",
+      "Neither is investable"
+    ],
+    e: "Xs and buy signals mean the numerator (PEP) is winning the RS arm-wrestling match.",
+    k: "In a pair ratio, think ‘top of fraction’ = contender you care about."
+  },
+  // 22
+  {
+    q: "A stock-versus-stock RS chart can support a pairs trade by:",
+    a: 1,
+    c: [
+      "Eliminating all risk",
+      "Suggesting long the RS leader and short the RS laggard within the same group",
+      "Maximizing beta",
+      "Ignoring technical attributes"
+    ],
+    e: "Pairs traders often buy the stronger RS stock and short the weaker within a sector.",
+    k: "RS pairs align you with relative winners regardless of market direction."
+  },
+  // 23
+  {
+    q: "The RS matrix concept is best described as:",
+    a: 2,
+    c: [
+      "A moving average crossover system",
+      "A volatility heatmap",
+      "A grid where each asset arm-wrestles every other to reveal overall leadership",
+      "A bond ladder"
+    ],
+    e: "The matrix shows, for each row, how often that asset’s RS beats the others.",
+    k: "Matrix = many RS duels summarized into a single ranking table."
+  },
+  // 24
+  {
+    q: "One advantage of an RS matrix over isolated RS charts is:",
+    a: 3,
+    c: [
+      "It removes the need for P&F",
+      "It hides losers",
+      "It focuses on fundamentals",
+      "It ranks many securities simultaneously in a single view"
+    ],
+    e: "Instead of scanning individual charts, the matrix quickly points to top and bottom RS candidates.",
+    k: "Use the matrix to decide where to look first; then drill into charts."
+  },
+  // 25
+  {
+    q: "The DWA Sector Seven Index Model primarily uses RS to:",
+    a: 0,
+    c: [
+      "Decide which sectors are in the portfolio based on being in Xs vs. IYY",
+      "Forecast GDP",
+      "Set interest rates",
+      "Optimize tax-loss harvesting"
+    ],
+    e: "Sectors in Xs on their RS chart versus the market ETF (IYY) are included; reversals to Os drop them.",
+    k: "Simple rule: own RS-favored sectors, drop RS-weak ones."
+  },
+  // 26
+  {
+    q: "In the Sector Seven model, a sector is typically removed from the portfolio when:",
+    a: 1,
+    c: [
+      "Its volatility increases",
+      "Its RS chart reverses into Os vs. the benchmark",
+      "Its dividend yield falls",
+      "Analysts downgrade it"
+    ],
+    e: "The model responds to RS column reversals as evidence that leadership has faded.",
+    k: "Let RS structure, not opinions, decide sector inclusion."
+  },
+  // 27
+  {
+    q: "Historical examples in the book show RS-based models:",
+    a: 2,
+    c: [
+      "Always staying fully invested in tech",
+      "Ignoring major drawdowns",
+      "Rotating out of technology and into other sectors around 2000",
+      "Underperforming simple buy-and-hold"
+    ],
+    e: "Tech RS rolled over and sectors like Utilities and Financials took its place in the portfolio.",
+    k: "RS rotation can sidestep major sector busts."
+  },
+  // 28
+  {
+    q: "Why does Dorsey emphasize that RS has ‘no bias’?",
+    a: 0,
+    c: [
+      "Because it just reports which asset is winning the performance race",
+      "Because it guarantees profits",
+      "Because it ignores timeframes",
+      "Because it uses fundamentals only"
+    ],
+    e: "RS doesn’t care about narratives; it simply reflects comparative price behavior.",
+    k: "Your opinions have bias; RS doesn’t. Trust the scoreboard."
+  },
+  // 29
+  {
+    q: "Sector RS applied to ETFs allows you to:",
+    a: 1,
+    c: [
+      "Eliminate position sizing decisions",
+      "Implement sector rotation with liquid, diversified instruments",
+      "Avoid global markets",
+      "Trade only small caps"
+    ],
+    e: "Sector ETFs like XLK, XLF, etc., map directly onto the RS signals from sector indexes.",
+    k: "Use ETFs as vehicles for RS-driven sector themes."
+  },
+  // 30
+  {
+    q: "‘Where in the world to be?’ in Chapter 5 refers to:",
+    a: 3,
+    c: [
+      "Picking the best broker",
+      "Choosing which city to live in",
+      "Timing commodities",
+      "Using RS to decide which countries or regions deserve capital"
+    ],
+    e: "Country and regional ETFs can be ranked by RS just like sectors.",
+    k: "Let RS direct you to the strongest geographies."
+  },
+  // 31
+  {
+    q: "An RS asset-class model that kept investors out of equities in 2008 shows:",
+    a: 2,
+    c: [
+      "RS doesn’t work in crises",
+      "You must always hold equities",
+      "That rules-based RS allocation can dramatically reduce equity exposure in bear markets",
+      "That cash is useless"
+    ],
+    e: "When equities fall to the bottom of the RS stack, the model reweights toward bonds, commodities, or cash.",
+    k: "RS is as much about what not to own as what to own."
+  },
+  // 32
+  {
+    q: "Using RS on commodities versus equities primarily helps with:",
+    a: 0,
+    c: [
+      "Deciding when commodities deserve a strategic allocation",
+      "Setting margin requirements",
+      "Calculating contango",
+      "Determining option greeks"
+    ],
+    e: "Comparing a commodity index vs. an equity index clarifies when the commodity trade is truly leading.",
+    k: "If commodities lead on RS, don’t ignore them just because they’re ‘not stocks’."
+  },
+  // 33
+  {
+    q: "When a subsector like Building has RS in Xs for years, it implies:",
+    a: 1,
+    c: [
+      "Shorting is preferred",
+      "A persistent leadership theme within the market",
+      "A guaranteed crash",
+      "That other sectors can’t outperform"
+    ],
+    e: "The book cites multi-year RS leadership in Building before that theme eventually rolled over.",
+    k: "Long RS runs often correspond to powerful secular trends."
+  },
+  // 34
+  {
+    q: "After Building’s RS leadership peaked in 2005–2006, RS analysis showed:",
+    a: 2,
+    c: [
+      "It remained a leader indefinitely",
+      "It avoided the housing meltdown",
+      "Its RS rolled over and the sector became a laggard",
+      "It became risk-free"
+    ],
+    e: "Building’s RS eventually shifted into Os and fell, reflecting the sector’s harsh bear phase.",
+    k: "RS warns when prior leaders turn into problem children."
+  },
+  // 35
+  {
+    q: "Why is RS particularly suited to ETFs and sectors in a globalized market?",
+    a: 3,
+    c: [
+      "Because fundamentals are irrelevant globally",
+      "Because ETFs remove all tracking error",
+      "Because volatility disappears",
+      "Because practically everything can be compared against everything else via price ratios"
+    ],
+    e: "With many liquid ETFs, RS can systematically contrast sectors, countries, styles, and asset classes.",
+    k: "In a world of tickers, RS is your universal comparison language."
+  },
+  // 36
+  {
+    q: "In an RS matrix, a row that ‘wins’ most of its arm-wrestling matches indicates:",
+    a: 0,
+    c: [
+      "That asset is a top RS leader",
+      "That asset is too volatile",
+      "That asset is illiquid",
+      "Data is missing"
+    ],
+    e: "The matrix tallies how often one asset has stronger RS than the others.",
+    k: "Matrix row with many wins = candidate for overweight."
+  },
+  // 37
+  {
+    q: "A practical way to use the RS matrix in portfolio construction is to:",
+    a: 1,
+    c: [
+      "Pick only the bottom-ranked assets",
+      "Overweight top-ranked RS assets and underweight or avoid the bottom-ranked ones",
+      "Invest equally in all assets regardless of score",
+      "Ignore the matrix and use randomness"
+    ],
+    e: "The matrix helps concentrate capital in the strongest names or sectors.",
+    k: "RS ranks where your dollars should ‘vote’ most heavily."
+  },
+  // 38
+  {
+    q: "Why does Dorsey favor rules-based RS approaches over discretionary guessing?",
+    a: 2,
+    c: [
+      "They remove the need for research",
+      "They guarantee perfect timing",
+      "They strip out emotion and force consistent reactions to RS changes",
+      "They avoid drawdowns entirely"
+    ],
+    e: "Rules turn RS signals into a disciplined operating system instead of ad-hoc decisions.",
+    k: "Emotionless RS rules beat seat-of-the-pants market calls."
+  },
+  // 39
+  {
+    q: "In stock-to-stock RS, choosing the benchmark stock within the same sector helps because:",
+    a: 3,
+    c: [
+      "It reduces bid–ask spreads",
+      "It changes beta",
+      "It guarantees profit",
+      "It isolates which company in that group is the relative winner"
+    ],
+    e: "Comparing stocks inside the same industry keeps macro factors more constant.",
+    k: "Within the same sandbox, RS spotlights the best player."
+  },
+  // 40
+  {
+    q: "Why does Dorsey emphasize documenting RS decisions (e.g., in matrices and reports)?",
+    a: 0,
+    c: [
+      "To create a repeatable, auditable process",
+      "To impress compliance only",
+      "To increase trading frequency",
+      "To hide losing trades"
+    ],
+    e: "Writing down RS-based moves turns them into a real operating system rather than vague impressions.",
+    k: "Documented RS logic is a weapon against hindsight bias."
+  },
+  // 41
+  {
+    q: "Applying RS to mutual funds and ETFs with a ‘Fund Score’ mainly helps:",
+    a: 2,
+    c: [
+      "Increase expense ratios",
+      "Avoid diversification",
+      "Streamline selection among dozens of products",
+      "Eliminate volatility"
+    ],
+    e: "Scores boil a large universe down to a ranked list, making decision-making manageable.",
+    k: "Turn a wall of funds into an ordered hit list using RS scores."
+  },
+  // 42
+  {
+    q: "In the asset-class RS stack, if U.S. equities move from top to middle while bonds move up, a reasonable interpretation is:",
+    a: 1,
+    c: [
+      "Increase equity leverage immediately",
+      "Risk appetite is shifting and some allocation should rotate toward bonds",
+      "Ignore the change as noise",
+      "Commodities must be shorted"
+    ],
+    e: "RS re-ranking reveals how investors are reallocating risk.",
+    k: "Let relative winners among asset classes pull more weight."
+  },
+  // 43
+  {
+    q: "A key message of Chapter 5 regarding RS and modern portfolio theory is:",
+    a: 3,
+    c: [
+      "MPT always works perfectly",
+      "Correlations never rise together",
+      "RS depends on normal distributions",
+      "In crises, asset classes can move together, so dynamic RS-based allocation is crucial"
+    ],
+    e: "2008 showed that many asset classes can become highly correlated; static diversification failed while RS-based flexibility helped.",
+    k: "When theory breaks, RS keeps scoring the actual game."
+  },
+  // 44
+  {
+    q: "When an international ETF’s RS vs U.S. equities flips from Os to Xs and then breaks out, it suggests:",
+    a: 0,
+    c: [
+      "International equities are taking leadership and may deserve higher weight",
+      "U.S. equities are guaranteed to crash",
+      "Currencies will always strengthen",
+      "Bonds should be sold"
+    ],
+    e: "RS breakouts in foreign markets often mark shifts in global leadership.",
+    k: "Follow the RS tide when it flows away from home country bias."
+  },
+  // 45
+  {
+    q: "Combining sector RS with positive technical attributes (3–5 for 5) typically leads you to:",
+    a: 2,
+    c: [
+      "Highly speculative micro-caps",
+      "Only defensive names",
+      "Stocks in strong sectors that also have strong individual trends and RS",
+      "Only low-beta stocks"
+    ],
+    e: "You want strong boats (stocks) in strong tides (sectors).",
+    k: "Stack strength: positive trend, strong RS, and favored sector."
+  },
+  // 46
+  {
+    q: "A sector ETF that is in a negative trend but has RS in Xs vs the market most likely indicates:",
+    a: 1,
+    c: [
+      "It should always be avoided",
+      "It’s falling less than the market in a weak tape",
+      "Data error",
+      "It has no RS information"
+    ],
+    e: "RS measures relative behavior; a ‘less bad’ sector can still have RS in Xs even if prices are declining.",
+    k: "In bear markets, ‘losing less’ can still show as RS strength."
+  },
+  // 47
+  {
+    q: "Why is it important to choose an appropriate benchmark for sector and ETF RS?",
+    a: 0,
+    c: [
+      "Because a poor denominator choice can completely distort RS signals",
+      "Because benchmarks determine fees",
+      "Because RS only works with SPX",
+      "Because regulators require it"
+    ],
+    e: "Comparing to an irrelevant or overly volatile benchmark makes RS readings misleading.",
+    k: "Denominator discipline is as important as the numerator you care about."
+  },
+  // 48
+  {
+    q: "Using RS on subsectors like Restaurants within Consumer Cyclicals primarily helps you:",
+    a: 3,
+    c: [
+      "Track inflation",
+      "Avoid all consumer names",
+      "Trade currencies",
+      "Target the most powerful pockets of leadership inside broad themes"
+    ],
+    e: "Subsector RS showed Restaurants strongly outperforming the market after 2010.",
+    k: "Don’t just buy the whole sector if one slice is doing the real heavy lifting."
+  },
+  // 49
+  {
+    q: "A stock that ranks high in a stock-to-stock RS matrix but sits in a weak RS sector suggests:",
+    a: 2,
+    c: [
+      "Guaranteed outperformance",
+      "No trade is possible",
+      "Strong stock-specific leadership in an otherwise weak group",
+      "That RS is broken"
+    ],
+    e: "Sometimes the best RS opportunities are strong names swimming against a weak sector tide.",
+    k: "Note when individual excellence overpowers group mediocrity."
+  },
+  // 50
+  {
+    q: "The overarching takeaway from Chapter 5 is that RS:",
+    a: 1,
+    c: [
+      "Is only useful for single stocks",
+      "Is a universal, scaleable framework for comparing sectors, ETFs, asset classes, countries, and stocks",
+      "Replaces risk management entirely",
+      "Works only in bull markets"
+    ],
+    e: "Dorsey extends RS across the entire investment universe, from sectors to global asset allocation.",
+    k: "Think of RS as your primary language for deciding ‘where to be’ in markets."
+  }
+];
+
+let idx = 0, score = 0, selected = null, locked = false;
+const qEl = document.getElementById('q');
+const form = document.getElementById('form');
+const submitBtn = document.getElementById('submit');
+const nextBtn = document.getElementById('next');
+const fb = document.getElementById('fb');
+const pillIdx = document.getElementById('pillIdx');
+const pillScore = document.getElementById('pillScore');
+const bar = document.getElementById('bar');
+const restartBtn = document.getElementById('restart');
+
+function render(){
+  const item = QUESTIONS[idx];
+  qEl.textContent = item.q;
+  form.innerHTML = '';
+  fb.innerHTML = '';
+  selected = null; locked = false;
+  submitBtn.disabled = false; nextBtn.disabled = true;
+  pillIdx.textContent = `Question ${idx+1} / ${QUESTIONS.length}`;
+  pillScore.textContent = `Score ${score}`;
+  bar.style.width = ((idx)/QUESTIONS.length*100).toFixed(1)+'%';
+
+  item.c.forEach((choice, i)=>{
+    const id = 'c'+i;
+    const row = document.createElement('label');
+    row.className = 'opt';
+    row.innerHTML = `<input type="radio" name="c" id="${id}" value="${i}"> <span>${choice}</span>`;
+    row.addEventListener('click', ()=>{ if(!locked){ selected = i; }});
+    form.appendChild(row);
+  });
+}
+
+function showFeedback(correct){
+  const item = QUESTIONS[idx];
+  const box = document.createElement('div');
+  box.className = 'feedback ' + (correct ? 'ok' : 'bad');
+  const head = correct ? 'Correct!' : 'Not quite.';
+  box.innerHTML =
+    `<strong>${head}</strong> ${item.e}<div class="takeaway"><strong>Key takeaway:</strong> ${item.k}</div>`;
+  fb.innerHTML = '';
+  fb.appendChild(box);
+}
+
+submitBtn.addEventListener('click', (e)=>{
+  e.preventDefault();
+  if(locked) return;
+  if(selected === null){
+    fb.innerHTML =
+      '<div class="feedback bad"><strong>Pick an option</strong> before checking the answer.</div>';
+    return;
+  }
+  const item = QUESTIONS[idx];
+  const correct = (selected === item.a);
+  if(correct) score++;
+  showFeedback(correct);
+  locked = true;
+  submitBtn.disabled = true;
+  nextBtn.disabled = false;
+});
+
+nextBtn.addEventListener('click', (e)=>{
+  e.preventDefault();
+  if(!locked) return;
+  idx++;
+  if(idx >= QUESTIONS.length){
+    qEl.textContent = 'All done!';
+    form.innerHTML = '';
+    fb.innerHTML = '';
+    const pct = Math.round(score/QUESTIONS.length*100);
+    const summary = document.createElement('div');
+    summary.className = 'feedback ok';
+    summary.innerHTML =
+      `<div class="score">Your Score: ${score} / ${QUESTIONS.length} (${pct}%)</div>
+       <p class="muted">Review the questions you missed: were they about sector vs. market RS,
+       asset-class rotation, subsector drills, or matrix logic? Use that to tighten your RS playbook.</p>`;
+    fb.appendChild(summary);
+    submitBtn.style.display = 'none';
+    nextBtn.style.display = 'none';
+    restartBtn.style.display = 'inline-flex';
+    bar.style.width = '100%';
+    pillIdx.textContent = 'Completed';
+    pillScore.textContent = `Score ${score}`;
+  } else {
+    render();
+  }
+});
+
+restartBtn.addEventListener('click', ()=>{
+  idx = 0; score = 0;
+  submitBtn.style.display = 'inline-flex';
+  nextBtn.style.display = 'inline-flex';
+  restartBtn.style.display = 'none';
+  render();
+});
+
+window.addEventListener('keydown',(e)=>{
+  if(e.key === 'Enter'){ submitBtn.click(); }
+  if(e.key === 'ArrowRight'){ nextBtn.click(); }
+});
+
+render();
+</script>
+</body>
+</html>
